@@ -1,0 +1,812 @@
+{
+  "name": "TechShop_Order_Management",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "techshop-order",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "96463ba0-69b8-4af1-817a-8a572fbd79a4",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fc1b68a2-f37e-412b-9de5-03974e4dac91",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f71022f9-379f-40d5-a04c-45ffda4f6b0f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "45add648-177a-4294-a8d9-efcc9fd6f252",
+              "name": "succes",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "8ae066f8-460c-4fbd-9498-6a5a1b8bf997",
+              "name": "message",
+              "value": "Votre commande contient des informations incorrectes. Veuillez vérifier les données saisies.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        96
+      ],
+      "id": "a5e5c172-5e14-4910-9f49-4d8f28609f1f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_IMPORTED_WORKFLOW_ID",
+          "mode": "list",
+          "cachedResultName": "TechShop_Product_Data"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "5bc6fc8f-2dbd-4df4-9d07-a4b890d7bcc9",
+      "name": "Call 'TechShop_Product_Data'"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst products = $input.all().map(item => item.json);\n\n// Récupérer la commande validée dans le premier nœud Code\nconst order = $('Code').first().json.order;\n\n// Rechercher le produit par SKU\nconst product = products.find(\n  p => String(p.sku ?? '').trim().toUpperCase() === order.sku\n);\n\nif (!product) {\n  return [{\n    json: {\n      order,\n      product_found: false,\n      stock_available: false,\n      message: \"Produit introuvable dans le catalogue.\"\n    }\n  }];\n}\n\nconst stock = Number(product.stock_quantity);\nconst available = Number.isFinite(stock) && stock >= order.quantity;\n\nreturn [{\n  json: {\n    order,\n    product_found: true,\n    stock_available: available,\n    product: {\n      sku: product.sku,\n      name: product.product,\n      price: product.price,\n      currency: product.currency,\n      stock_quantity: stock\n    },\n    message: available\n      ? \"Produit disponible en quantité suffisante.\"\n      : \"Stock insuffisant pour cette commande.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "4c0326c3-27f7-42af-8c0a-39edfabdd68b",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\n\n// Récupération du corps de la requête\nconst order = input.body ?? input;\n\n// Normalisation des données\nconst requestId = String(order.request_id ?? \"\").trim();\nconst customerName = String(order.customer_name ?? \"\").trim();\nconst errors = [];\nif (!requestId) {\n  errors.push(\"Request ID is required.\");\n}\nconst phone = String(order.phone ?? \"\").trim();\nconst sku = String(order.sku ?? \"\").trim().toUpperCase();\nconst quantity = Number(order.quantity);\n\n// Validation des champs\nif (!customerName) {\n  errors.push(\"Customer name is required.\");\n}\n\nif (!phone) {\n  errors.push(\"Phone number is required.\");\n}\n\nif (!sku) {\n  errors.push(\"Product SKU is required.\");\n}\n\nif (!Number.isInteger(quantity) || quantity <= 0) {\n  errors.push(\"Quantity must be a positive integer.\");\n}\n\n// Résultat\nreturn [\n  {\n    json: {\n      valid: errors.length === 0,\n      errors,\n      order: {\n        request_id: requestId,\n        customer_name: customerName,\n        phone,\n        sku,\n        quantity,\n        received_at: new Date().toISOString()\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bf2164e3-27bf-4db3-9a27-11be9fb38028",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7f889408-4d28-4af1-9153-01918a84cf92",
+              "leftValue": "={{ $json.stock_available }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "32a5dc62-86cd-4069-85c0-c8dd9c137ee8",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dedb5b02-87e8-4172-8ea1-dc0901f7f198",
+              "name": "succes",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "ad4f8056-19c9-4f72-9049-f11a1a676b46",
+              "name": "order_status",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "34f46b42-c953-4197-b8d5-0bccfc67050d",
+              "name": "message",
+              "value": "={{ $json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "d429214b-0939-441f-bc29-0de8199308c2",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad31626e-5630-4f62-8c67-9693cae97783",
+              "name": "order.customer_name",
+              "value": "={{ $json.order.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "d378b0ff-0fd6-4b0f-9fe5-92cdec690e89",
+              "name": "order.phone",
+              "value": "={{ $json.order.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "a5bed7a2-9776-45cb-adc3-614e9f5ae50b",
+              "name": "order.sku",
+              "value": "={{ $json.order.sku }}",
+              "type": "string"
+            },
+            {
+              "id": "821c5b35-62b6-47e0-9c0f-96d4a2b7acfa",
+              "name": "product.name",
+              "value": "={{ $json.product.name }}",
+              "type": "string"
+            },
+            {
+              "id": "fba85949-1d29-4033-9d38-ee9f3a748920",
+              "name": "order.quantity",
+              "value": "={{ $json.order.quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "7344d1e3-9033-440f-a909-1ee347853fa3",
+              "name": "product.price",
+              "value": "={{ $json.product.price }}",
+              "type": "number"
+            },
+            {
+              "id": "f7de7732-6d8f-4e0e-a47b-d0b5f5fd2ad4",
+              "name": "order.total",
+              "value": "={{ $json.product.price * $json.order.quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "fbbb4c0a-ac69-4373-8030-1ba20fafd7ee",
+              "name": "order_status",
+              "value": "pending",
+              "type": "string"
+            },
+            {
+              "id": "57c99d4e-eec4-4f0f-ac3a-a6fc67b92d99",
+              "name": "order.received_at",
+              "value": "={{ $json.order.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "58e515a6-e7d3-4bdc-b7b3-df9c76fb48c1",
+              "name": "product.currency",
+              "value": "={{ $json.product.currency }}",
+              "type": "string"
+            },
+            {
+              "id": "793336b9-42c3-41fa-9efd-7a7643c4f05e",
+              "name": "request_id",
+              "value": "={{ $json.order.request_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        -192
+      ],
+      "id": "0747195f-58c4-4be9-8b10-d3571fceaefd",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 909120829,
+          "mode": "list",
+          "cachedResultName": "Orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ $json.order.customer_name }}",
+            "phone": "={{ $json.order.phone }}",
+            "sku": "={{$json.order.sku }}",
+            "product_name": "={{ $json.product.name }}",
+            "quantity": "={{ $json.order.quantity }}",
+            "total_price": "={{ $json.order.quantity * $json.product.price }}",
+            "currency": "={{ $json.product.currency }}",
+            "order_status": "={{ $json.order_status }}",
+            "received_at": "={{ $json.order.received_at }}",
+            "order_id": "={{ 'TS-' + $now.toFormat('yyyyMMdd-HHmmss') + '-' + Math.random().toString(36).substring(2, 7).toUpperCase() }}",
+            "unit_price": "={{ $json.product.price }}",
+            "request_id": "={{ $json.request_id }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_price",
+              "displayName": "total_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2128,
+        -176
+      ],
+      "id": "97d4ebde-d353-412b-8554-7cced07f4f21",
+      "name": "Append row in sheet",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: true,\n    order_id: $json.order_id,\n    order_status: $json.order_status,\n    customer_name: $json.customer_name,\n    product_name: $json.product_name,\n    quantity: $json.quantity,\n    total_price: $json.total_price,\n    currency: $json.currency,\n    message: \"Votre commande a été enregistrée avec succès.\"\n  }\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2336,
+        -256
+      ],
+      "id": "52b29a0b-f104-4018-8305-1f8bd2cf9f75",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    order_status: \"invalid\",\n    message: $json.message,\n    errors: $json.errors\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "c6069464-47c0-49a9-9f52-961b9e2c9a78",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    order_status: $json.order_status,\n    message: $json.message\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "4292d341-d1aa-4832-8b9f-42a0f5a60501",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id",
+          "cachedResultName": "TechShop_Product_Catalog"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 909120829,
+          "mode": "list",
+          "cachedResultName": "Orders"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "request_id",
+              "lookupValue": "={{ $json.request_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        -192
+      ],
+      "id": "9c3c6e1a-1a84-4df6-bb70-020cbd513f9f",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cc5bd793-5994-46c8-a660-b56ca9863020",
+              "leftValue": "={{ $json.order_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1856,
+        -336
+      ],
+      "id": "a3fe5199-9588-4795-adab-e29d7bdc77ea",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    order_status: \"duplicate\",\n    request_id: $json.request_id,\n    message: \"Cette demande a déjà été reçue. Aucune nouvelle commande n'a été enregistrée.\"\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2128,
+        -352
+      ],
+      "id": "f98fbf96-9893-419c-ac69-2d22701d641b",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1680,
+        -336
+      ],
+      "id": "e5bf69b7-cb9a-428c-bdcb-973baaa479df",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    order_status: \"error\",\n    message: \"Votre commande n'a pas pu être enregistrée. Veuillez réessayer ultérieurement.\"\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2336,
+        -96
+      ],
+      "id": "4d979ddb-b399-4274-8978-6f142a2607ef",
+      "name": "Respond to Webhook4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Call 'TechShop_Product_Data'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'TechShop_Product_Data'": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

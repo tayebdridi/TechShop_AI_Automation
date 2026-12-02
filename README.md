@@ -1,2 +1,56 @@
-# AI_Assist
-Assistant IA pour la clientèlle
+# TechShop AI Automation
+
+An AI-powered e-commerce automation system built with n8n, Google Sheets, and Google Gemini.
+
+## Overview
+
+TechShop AI Automation demonstrates how AI agents and workflow automation can simplify e-commerce operations, improve customer support, and manage product and order data.
+
+## Features
+
+- **Product Data Management:** Retrieve, validate, and process product catalogue data.
+- **AI Customer Support:** Agent 007 answers customer questions using the product catalogue.
+- **Order Management:** Validate orders, check product availability, and detect duplicate requests.
+- **Order Modification:** Manage eligible order modifications through automated workflows.
+
+## Workflows
+
+| Workflow | Description |
+|---|---|
+| TechShop_Product_Data | Product catalogue retrieval and validation |
+| IA_Assist | AI-powered customer support |
+| TechShop_Order_Management | Order creation and validation |
+| TechShop_Order_Modify | Order modification management |
+
+## Technology Stack
+
+- n8n
+- Google Sheets
+- Google Gemini
+- JavaScript
+- JSON
+- Python
+
+## Repository Structure
+
+```text
+TechShop-AI-Automation/
+├── workflows-public/
+├── docs/
+├── screenshots/
+├── README.md
+├── SETUP.md
+└── sanitize_workflows.py
+```
+
+## Project Status
+
+Initial workflow implementation completed. Documentation, configuration instructions, and final validation are in progress.
+
+## Security
+
+Public workflow exports are provided with private connection references removed. Users must configure their own credentials and resources before execution.
+
+## License
+
+To be defined.
