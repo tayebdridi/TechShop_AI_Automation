@@ -44,6 +44,19 @@ TechShop-AI-Automation/
 ├── SETUP.md
 └── sanitize_workflows.py
 ```
+## Screenshots
+
+### AI Customer Support
+![AI Assist](screenshots/ai-assist.png)
+
+### Product Data Management
+![Product Data](screenshots/product-data.png)
+
+### Order Management
+![Order Management](screenshots/order-management.png)
+
+### Order Modification
+![Order Modification](screenshots/order-modify.png)
 
 ## Project Status
 
