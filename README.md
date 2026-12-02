@@ -12,6 +12,8 @@ TechShop AI Automation demonstrates how AI agents and workflow automation can si
 - **AI Customer Support:** Agent 007 answers customer questions using the product catalogue.
 - **Order Management:** Validate orders, check product availability, and detect duplicate requests.
 - **Order Modification:** Manage eligible order modifications through automated workflows.
+- **Order Management:** Automate order creation, validate customer information, check product availability and stock levels, calculate order totals, and prevent duplicate requests.
+- **AI Customer Support:** Agent 007 uses Google Gemini to answer customer questions in French, Arabic, and Algerian Darija, retrieving product information directly from the catalogue to provide accurate and reliable responses.
 
 ## Workflows
 
