@@ -52,6 +52,8 @@ The product catalogue should contain fields such as:
 - currency
 - stock_quantity
 
+Use the exact column names and data types expected by the workflow. Make sure the `sku` field is unique for each product.
+
 ### Orders
 
 The order sheet should contain the fields required by the order management workflows, including:
@@ -97,13 +99,15 @@ Recommended configuration order:
 3. TechShop_Order_Modify
 4. IA_Assist
 
+Import only the sanitized JSON files from `workflows-public/`. Do not use the original private exports.
+
 ## 7. Reconfigure Workflow References
 
 After importing:
 
 - Reconnect the Google Sheets credentials.
 - Select your own Google Spreadsheet and corresponding sheets.
-- Update the workflow reference used by the `get_product_catalog` tool in `IA_Assist`.
+- Update the workflow reference used by the `get_product_catalog` tool in `IA_Assist` to point to your imported `TechShop_Product_Data` workflow.
 - Verify webhook paths and URLs.
 - Configure any required node references.
 
