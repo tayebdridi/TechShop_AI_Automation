@@ -12,6 +12,7 @@ FILES = [
     "TechShop_Order_Management.json",
     "IA_Assist.json",
     "TechShop_Order_Modify.json",
+    "TechShop_Order_Cancel.json",
 ]
 
 def sanitize(obj):
